@@ -3,6 +3,7 @@
 #include <chrono>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include "../core/Engine.hpp"
 #include "../core/HitboxGeom.hpp"
 #include "../core/VideoPipe.hpp"
@@ -27,7 +28,10 @@ struct Runtime {
     bool injecting = false;            // we are calling handleButton ourselves (scheduler applying a recorded input)
     bool safeMode = true;
     bool renderActive = false;
+    struct CpInfo { uint64_t tick; uint8_t held; };
+    std::unordered_map<void*, CpInfo> cpInfo;   // practice checkpoints we saw being stored (keyed by game object)
     std::optional<uint64_t> pendingRewind;
+    uint32_t pollCounter = 0;
     double lastRealDt = 1.0 / 60.0;    // real frame time, before speedhack scaling
     uint64_t renderFrames = 0;
     std::string renderRawPath, renderFinalPath, songPath;

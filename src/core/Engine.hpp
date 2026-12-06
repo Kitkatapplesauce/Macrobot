@@ -53,10 +53,12 @@ public:
     // ---- configuration (TPS and substep are locked while recording or replaying) ----
     bool locked() const { return mode_ != Mode::Idle; }
     bool setTps(double tps) {
+        if (std::max(tps, 1.0) == s_.tps) return true;      // unchanged: nothing to invalidate
         if (locked()) return false;
         s_.tps = std::max(tps, 1.0); clock_.setTps(s_.tps); invalidate(); return true;
     }
     bool setSubstep(bool on, uint32_t rate) {
+        if (on == s_.substep && std::max(rate, 1u) == s_.substepRate) return true;
         if (locked()) return false;
         s_.substep = on; s_.substepRate = std::max(rate, 1u); invalidate(); return true;
     }
@@ -201,15 +203,19 @@ public:
     // Game already restored its own state; we fix up macro / clock / cursors. False = no checkpoint (treat as restart).
     bool onCheckpointLoaded() {
         if (cps_.empty()) return false;
-        const auto cp = cps_.back();
-        if (mode_ == Mode::Record) macro_.truncateFrom(static_cast<uint32_t>(cp.tick), 0);
-        clock_.reset(cp.tick);
-        snaps_.truncateAfter(cp.tick);
-        loadHeld(cp.held);
-        desync_.reset();
-        syncCursors();
+        onCheckpointLoadedAt(cps_.back().tick, cps_.back().held);
         return true;
     }
+    // Same, but for a checkpoint the caller identified itself (tick and held mask taken at store time).
+    void onCheckpointLoadedAt(uint64_t tick, uint8_t held) {
+        if (mode_ == Mode::Record) macro_.truncateFrom(static_cast<uint32_t>(tick), 0);
+        clock_.reset(tick);
+        snaps_.truncateAfter(tick);
+        loadHeld(held);
+        desync_.reset();
+        syncCursors();
+    }
+    uint8_t heldMask() const { uint8_t m = 0; for (int i = 0; i < 8; ++i) if (held_[i]) m |= uint8_t(1u << i); return m; }
     void onFullRestart() {
         if (mode_ == Mode::Record) macro_.clear();
         resetRun();
@@ -236,7 +242,6 @@ private:
     }
     static size_t slot(const Input& in) { return (in.p2 ? 4u : 0u) + (std::min<unsigned>(std::max<unsigned>(in.button, 1), 4) - 1); }
     void applyInput(IGame& g, const Input& in) { held_[slot(in)] = in.down; g.setButton(in.down, in.button, in.p2); }
-    uint8_t heldMask() const { uint8_t m = 0; for (int i = 0; i < 8; ++i) if (held_[i]) m |= uint8_t(1u << i); return m; }
     void loadHeld(uint8_t m) { for (int i = 0; i < 8; ++i) held_[i] = (m >> i) & 1; }
     void recomputeHeld(uint32_t tick) {
         std::fill(std::begin(held_), std::end(held_), false);

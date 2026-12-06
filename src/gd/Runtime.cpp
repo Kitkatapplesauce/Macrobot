@@ -1,4 +1,3 @@
-#include <Geode/loader/SettingV3.hpp>
 #include "Runtime.hpp"
 using namespace geode::prelude;
 
@@ -46,11 +45,5 @@ $on_mod(Loaded) {
         3
 #endif
     );
-    listenForSettingChanges("tps", [](int64_t) { Runtime::get().syncSettings(); });
-    listenForSettingChanges("speed", [](double) { Runtime::get().syncSettings(); });
-    listenForSettingChanges("substep", [](bool) { Runtime::get().syncSettings(); });
-    listenForSettingChanges("substep-rate", [](int64_t) { Runtime::get().syncSettings(); });
-    listenForSettingChanges("hb-enabled", [](bool) { Runtime::get().syncSettings(); });
-    listenForSettingChanges("hb-only-hazards", [](bool) { Runtime::get().syncSettings(); });
-    // The remaining hitbox/safe-mode settings are picked up whenever syncSettings() runs (menu close, mode change).
+    // Settings are re-read by a cheap poll (see MBScheduler) and whenever a mode starts.
 }

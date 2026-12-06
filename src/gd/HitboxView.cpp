@@ -30,6 +30,23 @@ Shape fromCorners(uint32_t id, Role role, CCPoint p1, CCPoint p2, CCPoint p3, CC
                                   : makeRot(id, role, c, half, rot);
 }
 
+// The OBB2D field names differ between versions, so detect them at compile time instead of hardcoding.
+// If none of the known layouts matches, this returns false and the object is drawn as its bounding rectangle
+// (rotated hazards then show a larger axis-aligned box). To fix: look up OBB2D's fields on
+// docs.geode-sdk.org/classes/OBB2D and add a branch here.
+template <class B>
+bool orientedShape(B* b, uint32_t id, Role role, Shape& out) {
+    if constexpr (requires { b->m_corners[0].x; b->m_corners[3].y; }) {
+        out = fromCorners(id, role, b->m_corners[0], b->m_corners[1], b->m_corners[2], b->m_corners[3]);
+        return true;
+    } else if constexpr (requires { b->m_center.x; b->m_rotation; b->m_width; b->m_height; }) {
+        out = makeRot(id, role, {b->m_center.x, b->m_center.y}, {b->m_width * .5f, b->m_height * .5f}, b->m_rotation * kPi / 180.f);
+        return true;
+    } else {
+        return false;
+    }
+}
+
 bool objectShape(GameObject* o, Shape& out) {
     const Role role = roleOf(o);
     if (role == Role::Other) return false;
@@ -39,9 +56,8 @@ bool objectShape(GameObject* o, Shape& out) {
         out = makeCircle(id, role, {p.x, p.y}, o->m_objectRadius * std::max(o->getScaleX(), o->getScaleY()));
         return true;
     }
-    if (auto* box = o->m_orientedBox) {                                        // VERIFY: OBB2D corner fields
-        out = fromCorners(id, role, box->m_p1, box->m_p2, box->m_p3, box->m_p4);
-        return true;
+    if (auto* box = o->m_orientedBox) {
+        if (orientedShape(box, id, role, out)) return true;                    // rotated rectangle
     }
     const auto r = o->getObjectRect();
     out = makeRect(id, role, r.origin.x, r.origin.y, r.origin.x + r.size.width, r.origin.y + r.size.height);

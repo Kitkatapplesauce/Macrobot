@@ -21,11 +21,11 @@ namespace {
 // Geode 6 returns asp::fs::Path from Mod::getSaveDir(); convert to std::filesystem only for plain file IO.
 std::filesystem::path macroPath() {
     asp::fs::Path dir = Mod::get()->getSaveDir() / "macros";
-    (void)asp::fs::createDirAll(dir);
+    std::filesystem::path stdDir = dir.toStdPath().unwrapOr(std::filesystem::path{});   // Result<std::filesystem::path>
+    std::error_code ec; std::filesystem::create_directories(stdDir, ec);
     auto* pl = PlayLayer::get();
-    int id = pl && pl->m_level ? static_cast<int>(pl->m_level->m_levelID.value()) : 0;   // VERIFY: m_levelID type
-    std::string name = std::to_string(id) + ".mbot";
-    return (dir / name.c_str()).toStdPath();
+    int id = pl && pl->m_level ? static_cast<int>(pl->m_level->m_levelID.value()) : 0;
+    return stdDir / (std::to_string(id) + ".mbot");
 }
 
 void notify(const std::string& s) { Notification::create(s, NotificationIcon::None, 1.2f)->show(); }
@@ -53,7 +53,7 @@ void startRecord() {
     if (!pl) return;
     rt.syncSettings();
     rt.engine.setLevel(static_cast<uint32_t>(pl->m_level->m_levelID.value()), 2091, 0);
-    rt.engine.startRecord(); rt.history.clear();
+    rt.engine.startRecord(); rt.history.clear(); rt.cpInfo.clear();
     pl->resetLevel();                                   // resetLevel hook calls onFullRestart + onRunStart
     notify("Recording (TPS locked)");
 }
@@ -79,6 +79,7 @@ void togglePause() {
 void scaleSpeed(double factor, bool reset) {
     auto* m = Mod::get();                                // go through the setting so UI and engine stay in sync
     m->setSettingValue<double>("speed", reset ? 1.0 : m->getSettingValue<double>("speed") * factor);
+    Runtime::get().syncSettings();
 }
 
 } // namespace
@@ -110,6 +111,7 @@ class $modify(MBScheduler, CCScheduler) {
     void update(float dt) {
         auto& rt = Runtime::get();
         rt.lastRealDt = dt;
+        if (++rt.pollCounter % 30 == 0) rt.syncSettings();          // cheap: ~20 lookups twice a second
         if (rt.engine.renderFps() > 0) dt = 1.f / static_cast<float>(rt.engine.renderFps());   // fixed game time per frame
         else if (rt.engine.clock().speed() != 1.0) dt *= static_cast<float>(rt.engine.clock().speed());
         CCScheduler::update(dt);
@@ -170,21 +172,21 @@ class $modify(MBGameLayer, GJBaseGameLayer) {
 class $modify(MBPlayLayer, PlayLayer) {
     struct Fields { bool cpLoaded = false; };
 
+    // Checkpoints are identified by the game's own CheckpointObject, so removing a checkpoint needs no hook.
     void storeCheckpoint(CheckpointObject* cp) {
         PlayLayer::storeCheckpoint(cp);
         auto& rt = Runtime::get();
-        if (!rt.passThrough && rt.engine.mode() != mb::Mode::Idle) rt.engine.onCheckpointStored();
-    }
-    void removeLastCheckpoint() {
-        PlayLayer::removeLastCheckpoint();
-        auto& rt = Runtime::get();
-        if (!rt.passThrough && rt.engine.mode() != mb::Mode::Idle) rt.engine.onCheckpointRemoved();
+        if (!rt.passThrough && rt.engine.mode() != mb::Mode::Idle)
+            rt.cpInfo[cp] = {rt.engine.clock().tick(), rt.engine.heldMask()};
     }
     void loadFromCheckpoint(CheckpointObject* cp) {
         PlayLayer::loadFromCheckpoint(cp);
         auto& rt = Runtime::get();
         if (rt.passThrough || rt.engine.mode() == mb::Mode::Idle) return;
-        m_fields->cpLoaded = rt.engine.onCheckpointLoaded();   // truncates the macro (Record) and resets the clock
+        auto it = rt.cpInfo.find(cp);
+        if (it == rt.cpInfo.end()) return;                        // unknown checkpoint: resetLevel treats it as a restart
+        rt.engine.onCheckpointLoadedAt(it->second.tick, it->second.held);   // truncates the macro (Record), resets the clock
+        m_fields->cpLoaded = true;
     }
     void resetLevel() {
         auto& rt = Runtime::get();
@@ -193,6 +195,7 @@ class $modify(MBPlayLayer, PlayLayer) {
         PlayLayer::resetLevel();                                             // may call loadFromCheckpoint
         if (rt.engine.mode() != mb::Mode::Idle && !m_fields->cpLoaded) {
             rt.engine.onFullRestart();
+            rt.cpInfo.clear();
             GdGame g(this);
             rt.engine.onRunStart(g);
         }
@@ -232,7 +235,7 @@ $on_game(Loaded) {
     bind("key-pause", +[] { doPause(); });
     bind("key-step-back", +[] { doStep(-1); });
     bind("key-step-forward", +[] { doStep(+1); });
-    bind("key-hitboxes", +[] { auto* m = Mod::get(); m->setSettingValue<bool>("hb-enabled", !m->getSettingValue<bool>("hb-enabled")); });
+    bind("key-hitboxes", +[] { auto* m = Mod::get(); m->setSettingValue<bool>("hb-enabled", !m->getSettingValue<bool>("hb-enabled")); Runtime::get().syncSettings(); });
     bind("key-render", +[] { auto& rt = Runtime::get(); rt.renderActive ? stopRender() : startRender(); });
     bind("key-speed-up", +[] { scaleSpeed(1.25, false); });
     bind("key-speed-down", +[] { scaleSpeed(1.0 / 1.25, false); });
