@@ -1,0 +1,236 @@
+{
+  "geode": "6.0.0",
+  "gd": {
+    "win": "2.2091",
+    "android": "2.2091",
+    "mac": "2.2091"
+  },
+  "id": "yourname.macrobot",
+  "name": "Macro Bot",
+  "version": "v1.0.0",
+  "developer": "YourName",
+  "description": "Macro recorder/replayer with TPS, speedhack, substep input, frame stepping, editor, hitboxes and offline video render.",
+  "settings": {
+    "tps": {
+      "type": "int",
+      "name": "TPS",
+      "description": "Physics ticks per game second. Locked while recording or replaying.",
+      "default": 240,
+      "min": 1
+    },
+    "speed": {
+      "type": "float",
+      "name": "Speedhack",
+      "description": "Time multiplier on top of TPS (0.25 at 240 TPS = 60 ticks per real second, still 240 TPS physics).",
+      "default": 1.0,
+      "min": 0.01
+    },
+    "substep": {
+      "type": "bool",
+      "name": "Substep input",
+      "description": "Place inputs between ticks. Off = tick resolution. Locked while recording or replaying.",
+      "default": false
+    },
+    "substep-rate": {
+      "type": "int",
+      "name": "Substep rate",
+      "description": "Substeps per game second (snapped to a multiple of TPS). 480 at 240 TPS = 2 per tick.",
+      "default": 480,
+      "min": 1
+    },
+    "keyframe-interval": {
+      "type": "int",
+      "name": "Rewind keyframe interval",
+      "description": "Ticks between rewind snapshots. Lower = faster stepping back, more memory.",
+      "default": 60,
+      "min": 1
+    },
+    "hash-interval": {
+      "type": "int",
+      "name": "Desync check interval",
+      "description": "Ticks between state-hash samples (0 = off).",
+      "default": 120,
+      "min": 0
+    },
+    "safe-mode": {
+      "type": "bool",
+      "name": "Safe mode",
+      "description": "Do not save level completion while the bot is active.",
+      "default": true
+    },
+    "hb-enabled": {
+      "type": "bool",
+      "name": "Show hitboxes",
+      "default": false
+    },
+    "hb-player-outer": {
+      "type": "bool",
+      "name": "Player: outer",
+      "default": true
+    },
+    "hb-player-rotated": {
+      "type": "bool",
+      "name": "Player: rotated",
+      "default": true
+    },
+    "hb-player-inner": {
+      "type": "bool",
+      "name": "Player: inner",
+      "default": true
+    },
+    "hb-player-circle": {
+      "type": "bool",
+      "name": "Player: circle",
+      "default": false
+    },
+    "hb-obj-rect": {
+      "type": "bool",
+      "name": "Objects: rectangle",
+      "default": true
+    },
+    "hb-obj-rotrect": {
+      "type": "bool",
+      "name": "Objects: rotated rectangle",
+      "default": true
+    },
+    "hb-obj-circle": {
+      "type": "bool",
+      "name": "Objects: circle",
+      "default": true
+    },
+    "hb-only-hazards": {
+      "type": "bool",
+      "name": "Hazards only",
+      "default": false
+    },
+    "hb-lookahead": {
+      "type": "float",
+      "name": "Hitbox lookahead (units)",
+      "description": "How far ahead of the camera hitboxes are processed.",
+      "default": 300.0,
+      "min": 0
+    },
+    "hb-margin": {
+      "type": "float",
+      "name": "Hitbox margin (units)",
+      "description": "Safety margin; keep >= largest object + player size so nothing relevant is culled.",
+      "default": 120.0,
+      "min": 0
+    },
+    "hb-inner-scale": {
+      "type": "float",
+      "name": "Inner hitbox scale",
+      "default": 0.3,
+      "min": 0.05,
+      "max": 1.0
+    },
+    "hb-opacity": {
+      "type": "int",
+      "name": "Hitbox fill opacity",
+      "default": 40,
+      "min": 0,
+      "max": 255
+    },
+    "video-fps": {
+      "type": "int",
+      "name": "Render FPS",
+      "default": 60,
+      "min": 1
+    },
+    "video-crf": {
+      "type": "int",
+      "name": "Render quality (CRF)",
+      "default": 18,
+      "min": 0,
+      "max": 51
+    },
+    "video-codec": {
+      "type": "string",
+      "name": "Render codec",
+      "description": "libx264, libx265, h264_nvenc, ...",
+      "default": "libx264"
+    },
+    "ffmpeg-path": {
+      "type": "string",
+      "name": "ffmpeg executable",
+      "description": "Full path to ffmpeg, or leave empty to use ffmpeg from PATH.",
+      "default": ""
+    },
+    "video-out-dir": {
+      "type": "string",
+      "name": "Render output folder",
+      "description": "Leave empty to use the mod save folder.",
+      "default": ""
+    },
+    "controls-title": {
+      "type": "title",
+      "name": "Controls"
+    },
+    "key-menu": {
+      "type": "keybind",
+      "name": "Open menu",
+      "default": "F6",
+      "category": "gameplay"
+    },
+    "key-record": {
+      "type": "keybind",
+      "name": "Record / stop",
+      "default": "F7",
+      "category": "gameplay"
+    },
+    "key-replay": {
+      "type": "keybind",
+      "name": "Replay / stop",
+      "default": "F8",
+      "category": "gameplay"
+    },
+    "key-pause": {
+      "type": "keybind",
+      "name": "Pause / resume",
+      "default": "F9",
+      "category": "gameplay"
+    },
+    "key-step-back": {
+      "type": "keybind",
+      "name": "Step back (paused)",
+      "default": "Shift+Z",
+      "category": "gameplay"
+    },
+    "key-step-forward": {
+      "type": "keybind",
+      "name": "Step forward (paused)",
+      "default": "Shift+X",
+      "category": "gameplay"
+    },
+    "key-hitboxes": {
+      "type": "keybind",
+      "name": "Toggle hitboxes",
+      "default": "F10",
+      "category": "gameplay"
+    },
+    "key-render": {
+      "type": "keybind",
+      "name": "Start / stop offline render",
+      "default": "Shift+R",
+      "category": "gameplay"
+    },
+    "key-speed-up": {
+      "type": "keybind",
+      "name": "Speed up x1.25",
+      "default": "Shift+E",
+      "category": "gameplay"
+    },
+    "key-speed-down": {
+      "type": "keybind",
+      "name": "Speed down /1.25",
+      "default": "Shift+Q",
+      "category": "gameplay"
+    },
+    "key-speed-reset": {
+      "type": "keybind",
+      "name": "Reset speed",
+      "default": "Shift+C",
+      "category": "gameplay"
+    }
+  }
+}
