@@ -7,7 +7,7 @@ completions from being saved while the bot is active. Do not submit botted runs 
 ## Getting a .geode file
 Installing the source zip in Geode fails with "package is missing mod.json": a `.geode` is a compiled package.
 Build it with the included GitHub Action: put the *contents* of this folder (mod.json at the repo root) in a GitHub repo,
-Actions -> "Build Geode mod" -> Run workflow -> download "Build Output" -> put the `.geode` in `geode/mods`.
+Actions -> "Build Geode mod" (single Windows job, no combine step) -> Run workflow -> download "Build Output" -> put the `.geode` in `geode/mods`.
 Or locally: Geode CLI + SDK (`GEODE_SDK`), then `geode build`. Targets Geode 6.0 (C++23).
 
 ## What is verified and what is not
